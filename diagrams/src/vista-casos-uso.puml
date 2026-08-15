@@ -1,0 +1,53 @@
+@startuml
+title **MediCore HealthPlatform**\nVista de Casos de Uso Arquitectónicamente Significativos
+
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam defaultFontName "Segoe UI", Arial, sans-serif
+
+' Personalización de Colores
+skinparam actor {
+    BackgroundColor #E3F2FD
+    BorderColor #1565C0
+}
+
+skinparam usecase {
+    BackgroundColor #F3E5F5
+    BorderColor #7B1FA2
+    FontColor #4A148C
+}
+
+skinparam rectangle {
+    BackgroundColor #FAFAFA
+    BorderColor #BDBDBD
+}
+
+actor "👤 Paciente" as Paciente
+actor "👨‍⚕️ Médico" as Médico
+actor "🏢 LIS Laboratorio" as LIS
+actor "🖥️ Auditor TI" as Auditor
+
+rectangle "MediCore HealthPlatform Core" {
+  usecase "CU01. Agendar Cita Médica" as CU01
+  usecase "CU02. Consultar Historia Clínica" as CU02
+  usecase "CU03. Registrar Atención y Prescripción" as CU03
+  usecase "CU04. Ingestar Resultado FHIR" as CU04
+  usecase "CU05. Auditar Accesos Sensibles" as CU05
+  usecase "CU06. Autenticar con MFA" as CU06 #FFF3E0|EF6C00
+}
+
+Paciente --> CU01
+Paciente --> CU02
+Médico --> CU02
+Médico --> CU03
+LIS --> CU04
+Auditor --> CU05
+
+CU01 ..> CU06 : <<include>>
+CU02 ..> CU06 : <<include>>
+CU03 ..> CU06 : <<include>>
+CU03 ..> CU05 : <<extend>>
+
+@enduml

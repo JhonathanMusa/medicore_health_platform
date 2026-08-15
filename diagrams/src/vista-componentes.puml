@@ -1,0 +1,73 @@
+@startuml
+title <font size=18 color="#0D47A1"><b>MediCore HealthPlatform</b></font>\n<font size=12 color="#546E7A">Vista de Implementación (Artefactos, Componentes & Librerías)</font>
+
+skinparam shadowing true
+skinparam roundcorner 12
+skinparam componentStyle uml2
+skinparam defaultFontName "Segoe UI", Arial, sans-serif
+
+' --- ESTILOS GENERALES Y PALETA DE COLORES ---
+skinparam package {
+    BackgroundColor #FAFAFA
+    BorderColor #B0BEC5
+    FontColor #263238
+    FontStyle bold
+    FontSize 13
+}
+
+skinparam component {
+    BackgroundColor #FFFFFF
+    BorderColor #1976D2
+    FontColor #0D47A1
+    FontSize 11
+}
+
+skinparam artifact {
+    BackgroundColor #FFFFFF
+    BorderColor #E65100
+    FontColor #BF360C
+    FontSize 11
+}
+
+skinparam arrow {
+    Color #455A64
+    FontColor #37474F
+    Thickness 1.5
+    FontSize 10
+}
+
+' --- CAPA FRONTEND ---
+package "📱 Artefactos Frontend (Presentación)" #E8EAF6 {
+  component "<b>medicore-portal</b>\n<<SPA / React>>" as Web #C5CAE9|3F51B5
+  component "<b>medicore-app</b>\n<<Mobile APK / IPA>>" as Mobile #C5CAE9|3F51B5
+}
+
+' --- CAPA BACKEND CONTENEDORIZADA ---
+package "⚙️ Backend - Microservicios Contenedorizados (Docker / K8s)" #E3F2FD {
+  component "<b>api-gateway-service</b>\n<<Spring Cloud Gateway>>" as Gateway #FFE0B2|E65100
+  
+  component "<b>hc-service</b>\n<<Spring Boot Core>>" as HC #BBDEFB|1976D2
+  component "<b>fhir-integration-service</b>\n<<Spring Boot Integration>>" as FHIR #E0F2F1|00796B
+  component "<b>audit-service</b>\n<<Spring Boot Audit>>" as Audit #F3E5F5|7B1FA2
+}
+
+' --- CAPA DE LIBRERÍAS Y FRAMEWORKS ---
+package "📦 Librerías & Frameworks Compartidos" #FFF3E0 {
+  artifact "<b>HAPI-FHIR Core</b>\n<<Jar Dependency>>" as HAPI #FFCC80|EF6C00
+  artifact "<b>Spring Security OAuth2</b>\n<<Jar Dependency>>" as Security #FFCC80|EF6C00
+}
+
+' --- RELACIONES DE COMUNICACIÓN EN EJECUCIÓN (APIs) ---
+Web --> Gateway : <font color="#3F51B5"><b>HTTPS / REST</b></font>
+Mobile --> Gateway : <font color="#3F51B5"><b>HTTPS / REST</b></font>
+
+Gateway --> HC : <font color="#0D47A1"><b>gRPC / HTTP</b></font>
+Gateway --> FHIR : <font color="#0D47A1"><b>gRPC / HTTP</b></font>
+Gateway --> Audit : <font color="#0D47A1"><b>gRPC / HTTP</b></font>
+
+' --- DEPENDENCIAS DE CÓDIGO / COMPILACIÓN (LIBRERÍAS) ---
+HC ..> Security : <font color="#E65100"><b><<use>></b></font>
+FHIR ..> HAPI : <font color="#00796B"><b><<use>></b></font>
+Audit ..> Security : <font color="#E65100"><b><<use>></b></font>
+
+@enduml

@@ -1,0 +1,110 @@
+@startuml
+title <font size=18 color="#0D47A1"><b>MediCore HealthPlatform</b></font>\n<font size=12 color="#546E7A">Vista Lógica (Arquitectura en Capas & Microservicios Event-Driven)</font>
+
+skinparam shadowing true
+skinparam roundcorner 12
+skinparam defaultFontName "Segoe UI", Arial, sans-serif
+
+' --- CONFIGURACIÓN GENERAL Y PALETA DE COLORES ---
+skinparam package {
+    BackgroundColor #FAFAFA
+    BorderColor #B0BEC5
+    FontColor #263238
+    FontStyle bold
+    FontSize 13
+}
+
+skinparam component {
+    BackgroundColor #FFFFFF
+    BorderColor #1976D2
+    FontColor #0D47A1
+    FontSize 11
+}
+
+skinparam queue {
+    BackgroundColor #FFFFFF
+    BorderColor #E65100
+    FontColor #BF360C
+    FontSize 11
+}
+
+skinparam database {
+    BackgroundColor #FFFFFF
+    BorderColor #2E7D32
+    FontColor #1B5E20
+    FontSize 11
+}
+
+skinparam arrow {
+    Color #455A64
+    FontColor #37474F
+    Thickness 1.5
+    FontSize 10
+}
+
+' --- CAPA DE PRESENTACIÓN (CLIENTES FRONTEND) ---
+package "📱 Capa de Presentación (Frontend Clients)" #E8EAF6 {
+  component "<b>App Móvil iOS/Android</b>\n<<React Native App>>" as App #C5CAE9|3F51B5
+  component "<b>Portal Web Pacientes</b>\n<<React Web Application>>" as Web #C5CAE9|3F51B5
+  component "<b>SPA Estación Clínica</b>\n<<React Clinical Suite>>" as SPA #C5CAE9|3F51B5
+}
+
+' --- CAPA GATEWAY Y SEGURIDAD TRANSVERSAL ---
+package "🔒 Capa Gateway & Seguridad Transversal" #FFF3E0 {
+  component "<b>API Gateway</b>\n<<Spring Cloud Gateway>>" as GW #FFE0B2|E65100
+  component "<b>OAuth2 / OpenID Connect</b>\n<<Keycloak Identity>>" as Auth #FFE0B2|E65100
+  component "<b>OPA (Open Policy Agent)</b>\n<<RBAC Engine>>" as OPA #FFE0B2|E65100
+}
+
+' --- CAPA DE NEGOCIO (MICROSERVICIOS) ---
+package "⚙️ Capa de Negocio (Microservicios Desacoplados)" #E3F2FD {
+  component "<b>MS Pacientes</b>\n<<Patient Core Service>>" as MS_Pac #BBDEFB|1976D2
+  component "<b>MS Historia Clínica</b>\n<<EHR Core Service>>" as MS_HC #BBDEFB|1976D2
+  component "<b>MS Agendamiento</b>\n<<Scheduling Service>>" as MS_Citas #BBDEFB|1976D2
+  component "<b>MS Laboratorio</b>\n<<FHIR R4 Adapter>>" as MS_Lab #E0F2F1|00796B
+  component "<b>MS Seguridad & Audit</b>\n<<HIPAA Audit Logger>>" as MS_Audit #F3E5F5|7B1FA2
+}
+
+' --- BUS DE EVENTOS ASÍNCRONO ---
+package "⚡ Bus de Eventos Event-Driven" #FFF8E1 {
+  queue "<b>Apache Kafka Event Backbone</b>\n<<Cluster de Mensajería Alta Disponibilidad>>" as Kafka #FFE082|FFA000
+}
+
+' --- CAPA DE PERSISTENCIA (DATOS) ---
+package "💾 Capa de Persistencia (Polyglot Persistence)" #E8F5E9 {
+  database "<b>PostgreSQL</b>\n<<Pacientes DB>>" as DBPac #C8E6C9|2E7D32
+  database "<b>MongoDB / DocumentDB</b>\n<<Documentos Clínicos JSON>>" as DBHC #C8E6C9|2E7D32
+  database "<b>PostgreSQL</b>\n<<Citas & Agendamiento DB>>" as DBCitas #C8E6C9|2E7D32
+  database "<b>Elasticsearch</b>\n<<Audit Trail Logs HIPAA>>" as DBAudit #C8E6C9|2E7D32
+}
+
+' --- CONEXIONES FRONTEND -> GATEWAY ---
+App --> GW : <font color="#3F51B5"><b>HTTPS / REST / WSS</b></font>
+Web --> GW : <font color="#3F51B5"><b>HTTPS / REST / WSS</b></font>
+SPA --> GW : <font color="#3F51B5"><b>HTTPS / REST / WSS</b></font>
+
+' --- CONEXIONES DE AUTENTICACIÓN Y SEGURIDAD ---
+GW --> Auth : <font color="#E65100"><b>Validar Token JWT</b></font>
+GW --> OPA : <font color="#E65100"><b>Validar Políticas RBAC</b></font>
+
+' --- RUTEO DEL GATEWAY A MICROSERVICIOS ---
+GW --> MS_Pac : <font color="#0D47A1"><b>gRPC / HTTP</b></font>
+GW --> MS_HC : <font color="#0D47A1"><b>gRPC / HTTP</b></font>
+GW --> MS_Citas : <font color="#0D47A1"><b>gRPC / HTTP</b></font>
+GW --> MS_Lab : <font color="#0D47A1"><b>gRPC / HTTP</b></font>
+GW --> MS_Audit : <font color="#0D47A1"><b>gRPC / HTTP</b></font>
+
+' --- EVENT STREAMING CON KAFKA (PUB/SUB) ---
+MS_Pac <--> Kafka : <font color="#FFA000"><b>Pub/Sub Eventos</b></font>
+MS_HC <--> Kafka : <font color="#FFA000"><b>Pub/Sub Eventos</b></font>
+MS_Citas <--> Kafka : <font color="#FFA000"><b>Pub/Sub Eventos</b></font>
+MS_Lab <--> Kafka : <font color="#FFA000"><b>Pub/Sub Eventos</b></font>
+MS_Audit <--> Kafka : <font color="#FFA000"><b>Consume Events</b></font>
+
+' --- PERSISTENCIA POLYGLOT ---
+MS_Pac --> DBPac : <font color="#2E7D32"><b>JPA / SQL</b></font>
+MS_HC --> DBHC : <font color="#2E7D32"><b>BSON Docs</b></font>
+MS_Citas --> DBCitas : <font color="#2E7D32"><b>JPA / SQL</b></font>
+MS_Audit --> DBAudit : <font color="#2E7D32"><b>JSON Logs</b></font>
+
+@enduml

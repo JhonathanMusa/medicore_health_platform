@@ -1,0 +1,64 @@
+@startuml
+title <font size=18 color="#0D47A1"><b>MediCore HealthPlatform</b></font>\n<font size=12 color="#546E7A">Vista de Contexto (Límites del Sistema & Actores Externos)</font>
+
+left to right direction
+skinparam shadowing true
+skinparam roundcorner 12
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam defaultFontName "Segoe UI", Arial, sans-serif
+
+' --- ESTILOS DE ACTORES Y SISTEMAS ---
+skinparam actor {
+    BackgroundColor #E3F2FD
+    BorderColor #1565C0
+    FontColor #0D47A1
+    FontSize 12
+    FontStyle bold
+}
+
+skinparam rectangle {
+    BackgroundColor #FAFAFA
+    BorderColor #90A4AE
+    FontColor #263238
+    FontSize 11
+}
+
+skinparam arrow {
+    Color #455A64
+    FontColor #37474F
+    Thickness 1.5
+    FontSize 10
+}
+
+' --- ACTORES PRINCIPALES ---
+actor "👤 Paciente" as Paciente
+actor "👨‍⚕️ Médico / Enfermero" as Medico
+actor "🖥️ Operador / Auditor" as Auditor
+
+' --- LÍMITE DEL SISTEMA PRINCIPAL (CORE CENTRAL) ---
+rectangle "🏥 <b>MediCore HealthPlatform</b>\n<i>(Sistema Core Hospitalario)</i>" as MediCore #C5CAE9|3F51B5
+
+' --- SISTEMAS EXTERNOS ESPECIALIZADOS ---
+package "Sistemas Externos de Salud" #F5F5F5 {
+  rectangle "🏢 <b>LIS</b>\n<<Sistema de Laboratorio>>" as LIS #C8E6C9|2E7D32
+  rectangle "🖼️ <b>PACS / DICOM</b>\n<<Servidor de Imágenes>>" as PACS #C8E6C9|2E7D32
+}
+
+package "Servicios Auxiliares & Notificaciones" #F5F5F5 {
+  rectangle "💳 <b>Pasarela de Pagos</b>\n<<Servicio Financiero>>" as Pagos #FFE0B2|E65100
+  rectangle "📲 <b>Servicio Notificaciones</b>\n<<SMS / Email Gateway>>" as Notificaciones #FFE0B2|E65100
+}
+
+' --- INTERACCIONES DE ACTORES HUMANOS ---
+Paciente --> MediCore : <font color="#3F51B5"><b>Consulta historia / agenda</b></font>
+Medico --> MediCore : <font color="#3F51B5"><b>Registra atenciones / ordena exámenes</b></font>
+Auditor --> MediCore : <font color="#3F51B5"><b>Audita accesos / configura</b></font>
+
+' --- INTERACCIONES CON SISTEMAS EXTERNOS (INTEGRACIÓN) ---
+MediCore <--> LIS : <font color="#2E7D32"><b>HL7 / FHIR R4</b></font>
+MediCore <--> PACS : <font color="#2E7D32"><b>DICOM Web / WADO-RS</b></font>
+MediCore --> Pagos : <font color="#E65100"><b>REST / HTTPS (OAuth2)</b></font>
+MediCore --> Notificaciones : <font color="#E65100"><b>SMTP / REST API</b></font>
+
+@enduml

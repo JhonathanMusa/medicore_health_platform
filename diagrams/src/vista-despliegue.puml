@@ -1,0 +1,105 @@
+@startuml
+title <font size=18 color="#0D47A1"><b>MediCore HealthPlatform</b></font>\n<font size=12 color="#546E7A">Vista Física / Despliegue (Infraestructura Cloud Multi-AZ & Kubernetes Cluster)</font>
+
+skinparam shadowing true
+skinparam roundcorner 12
+skinparam defaultFontName "Segoe UI", Arial, sans-serif
+
+' --- CONFIGURACIÓN DE ESTILOS Y PALETA DE COLORES ---
+skinparam node {
+    BackgroundColor #FAFAFA
+    BorderColor #78909C
+    FontColor #263238
+    FontSize 11
+    FontStyle bold
+}
+
+skinparam cloud {
+    BackgroundColor #F4F6F7
+    BorderColor #0288D1
+    FontColor #01579B
+    FontSize 13
+    FontStyle bold
+}
+
+skinparam component {
+    BackgroundColor #FFFFFF
+    BorderColor #1976D2
+    FontColor #0D47A1
+    FontSize 10
+}
+
+skinparam database {
+    BackgroundColor #FFFFFF
+    BorderColor #2E7D32
+    FontColor #1B5E20
+    FontSize 10
+}
+
+skinparam arrow {
+    Color #455A64
+    FontColor #37474F
+    Thickness 1.5
+    FontSize 10
+}
+
+' --- ZONA CLIENTE ---
+node "🌐 Zona de Clientes Externos" #E8EAF6 {
+  node "<b>Navegador Web / App Móvil</b>\n<<iOS, Android & React SPA>>" as Client #C5CAE9|3F51B5
+}
+
+' --- NUBE PÚBLICA MULTI-AZ ---
+cloud "☁️ Cloud Provider (AWS / GCP - Infraestructura Multi-AZ)" {
+
+  node "🛡️ DMZ (Zona Desmilitarizada / Seguridad de Borde)" #FFF3E0 {
+    node "<b>WAF</b>\n<<Web Application Firewall>>" as WAF #FFE0B2|E65100
+    node "<b>Application Load Balancer</b>\n<<AWS ALB / Cloud LB>>" as ALB #FFE0B2|E65100
+  }
+
+  node "☸️ Clúster Kubernetes (EKS / GKE High Availability)" #E3F2FD {
+
+    node "🚦 Ingress Layer" #E8EAF6 {
+      component "<b>Nginx Ingress Controller</b>" as Ingress #C5CAE9|3F51B5
+      component "<b>API Gateway Pods x3</b>\n<<Spring Cloud Gateway>>" as GW_Pods #FFE0B2|E65100
+    }
+
+    node "⚙️ Worker Nodes (Microservicios)" #E3F2FD {
+      component "<b>Historia Clínica Pods x4</b>\n<<Spring Boot Core>>" as HC_Pods #BBDEFB|1976D2
+      component "<b>FHIR Integration Pods x2</b>\n<<HAPI-FHIR Adapter>>" as FHIR_Pods #E0F2F1|00796B
+      component "<b>Audit Log Pods x2</b>\n<<HIPAA Logger>>" as Audit_Pods #F3E5F5|7B1FA2
+    }
+
+    node "⚡ Event Streaming Cluster" #FFF8E1 {
+      component "<b>Apache Kafka Cluster x3</b>\n<<Event Backbone Broker>>" as Kafka_Cluster #FFE082|FFA000
+    }
+  }
+
+  ' CAPA DE PERSISTENCIA GESTIONADA
+  package "💾 Capa de Persistencia Gestionada (HA & Backups Auto)" #E8F5E9 {
+    database "<b>Amazon RDS PostgreSQL</b>\n<<Base Relacional Multi-AZ>>" as RDS #C8E6C9|2E7D32
+    database "<b>DocumentDB / MongoDB Atlas</b>\n<<NosQL Docs Clínicos>>" as DocDB #C8E6C9|2E7D32
+    database "<b>Elasticsearch Cluster</b>\n<<Audit Trail Logs HIPAA>>" as Elastic #C8E6C9|2E7D32
+  }
+}
+
+' --- FLUJO DE TRÁFICO Y RED ---
+Client --> WAF : <font color="#3F51B5"><b>HTTPS / TLS 1.3</b></font>
+WAF --> ALB : <font color="#E65100"><b>HTTP Cifrado</b></font>
+ALB --> Ingress : <font color="#E65100"><b>mTLS Ingress</b></font>
+Ingress --> GW_Pods : <font color="#3F51B5"><b>Ruteo Interno K8s</b></font>
+
+' --- RUTEO DE GATEWAY A PODS ---
+GW_Pods --> HC_Pods : <font color="#0D47A1"><b>gRPC / HTTP</b></font>
+GW_Pods --> FHIR_Pods : <font color="#0D47A1"><b>gRPC / HTTP</b></font>
+
+' --- COMUNICACIÓN ASÍNCRONA KAFKA ---
+HC_Pods <--> Kafka_Cluster : <font color="#FFA000"><b>Pub/Sub Eventos</b></font>
+FHIR_Pods <--> Kafka_Cluster : <font color="#FFA000"><b>Pub/Sub Eventos</b></font>
+Audit_Pods <--> Kafka_Cluster : <font color="#FFA000"><b>Consume Events</b></font>
+
+' --- CONEXIONES A BASES DE DATOS ---
+HC_Pods --> DocDB : <font color="#2E7D32"><b>JSON Docs Clínicos</b></font>
+FHIR_Pods --> RDS : <font color="#2E7D32"><b>Estructura Relacional</b></font>
+Audit_Pods --> Elastic : <font color="#2E7D32"><b>Audit Logs Inmutables</b></font>
+
+@enduml

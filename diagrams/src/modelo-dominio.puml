@@ -1,0 +1,99 @@
+@startuml
+title <font size=18 color="#0D47A1"><b>MediCore HealthPlatform</b></font>\n<font size=12 color="#546E7A">Modelo Conceptual del Dominio (Entidades & Relaciones)</font>
+
+skinparam shadowing true
+skinparam roundcorner 12
+skinparam classAttributeIconSize 10
+skinparam defaultFontName "Segoe UI", Arial, sans-serif
+
+' --- CONFIGURACIÓN GLOBAL DE ESTILOS ---
+skinparam class {
+    BackgroundColor #FFFFFF
+    ArrowColor #2980B9
+    ArrowThickness 1.5
+    FontSize 12
+    AttributeFontSize 11
+}
+
+' --- PALETA DE COLORES POR DOMINIO DE ENTIDAD ---
+
+' Actores / Entidades Humanas (Azul Mente)
+class Paciente << (P,#1976D2) >> #E3F2FD {
+  <font color="#0D47A1"><b>+ UUID idPaciente</b></font>
+  + String documentoIdentidad
+  + String nombres
+  + String apellidos
+  + FechaNacimiento fechaNac
+  + String tipoSangre
+  --
+  <b>+ registrar()</b>
+}
+
+class Medico << (M,#1976D2) >> #E3F2FD {
+  <font color="#0D47A1"><b>+ UUID idMedico</b></font>
+  + String tarjetaProfesional
+  + String especialidad
+  --
+  <b>+ atenderPaciente()</b>
+}
+
+' Núcleo Clínico (Verde Esmeralda)
+class HistoriaClinica << (H,#2E7D32) >> #E8F5E9 {
+  <font color="#1B5E20"><b>+ UUID idHistoria</b></font>
+  + FechaCreacion fecha
+  + String antecedentes
+  + String alergias
+  --
+  <b>+ consultar()</b>
+}
+
+class RegistroAtencion << (R,#2E7D32) >> #E8F5E9 {
+  <font color="#1B5E20"><b>+ UUID idRegistro</b></font>
+  + FechaAtencion fecha
+  + String motivoConsulta
+  + String diagnosticoCIE11
+  + String planTratamiento
+  --
+  <b>+ firmarDigitalmente()</b>
+}
+
+' Agendamiento / Operación (Púrpura / Naranja)
+class CitaMedica << (C,#E65100) >> #FFF3E0 {
+  <font color="#BF360C"><b>+ UUID idCita</b></font>
+  + FechaHora fechaHora
+  + EstadoCita estado
+  + String especialidad
+  --
+  <b>+ agendar()</b>
+  <b>+ cancelar()</b>
+}
+
+' Interoperabilidad & Laboratorio (Teal / Verde Mar)
+class OrdenLaboratorio << (L,#00796B) >> #E0F2F1 {
+  <font color="#004D40"><b>+ UUID idOrden</b></font>
+  + FechaEmision fecha
+  + EstadoOrden estado
+  + String tipoExamen
+  --
+  <b>+ generar()</b>
+}
+
+class ResultadoLaboratorio << (L,#00796B) >> #E0F2F1 {
+  <font color="#004D40"><b>+ UUID idResultado</b></font>
+  + FechaRecepcion fecha
+  + JSON datosFHIR
+  + String observaciones
+  --
+  <b>+ asociar()</b>
+}
+
+' --- RELACIONES Y MULTIPLICIDADES ---
+Paciente "1  " <-- "1  " HistoriaClinica : <font color="#2980B9"><b>posee</b></font>
+HistoriaClinica "1  " *-- "*  " RegistroAtencion : <font color="#2E7D32"><b>contiene</b></font>
+Paciente "1  " -- "*  " CitaMedica : <font color="#E65100"><b>solicita</b></font>
+Medico "1  " -- "*  " CitaMedica : <font color="#E65100"><b>atiende</b></font>
+Medico "1  " -- "*  " RegistroAtencion : <font color="#1B5E20"><b>redacta</b></font>
+RegistroAtencion "1  " --> "*  " OrdenLaboratorio : <font color="#00796B"><b>genera</b></font>
+OrdenLaboratorio "1  " <--> "1  " ResultadoLaboratorio : <font color="#00796B"><b>produce</b></font>
+
+@enduml
