@@ -153,78 +153,10 @@ El diagrama formal se mantiene en:
 
 ## 3.2 Modelo conceptual UML
 
-```mermaid
-classDiagram
-    direction TB
+![Modelo Conceptual del Dominio](../diagrams/renders/modelo-dominio.png)
 
-    class Paciente {
-        +UUID idPaciente
-        +String documentoIdentidad
-        +String nombres
-        +String apellidos
-        +FechaNacimiento fechaNac
-        +String tipoSangre
-        +registrar()
-    }
+**Fuente:** `diagrams/src/modelo-dominio.puml`
 
-    class HistoriaClinica {
-        +UUID idHistoria
-        +FechaCreacion fecha
-        +String antecedentes
-        +String alergias
-        +consultar()
-    }
-
-    class RegistroAtencion {
-        +UUID idRegistro
-        +FechaAtencion fecha
-        +String motivoConsulta
-        +String diagnosticoCIE11
-        +String planTratamiento
-        +firmarDigitalmente()
-    }
-
-    class CitaMedica {
-        +UUID idCita
-        +FechaHora fechaHora
-        +EstadoCita estado
-        +String especialidad
-        +agendar()
-        +cancelar()
-    }
-
-    class OrdenLaboratorio {
-        +UUID idOrden
-        +FechaEmision fecha
-        +EstadoOrden estado
-        +String tipoExamen
-        +generar()
-    }
-
-    class ResultadoLaboratorio {
-        +UUID idResultado
-        +FechaRecepcion fecha
-        +JSON datosFHIR
-        +String observaciones
-        +asociar()
-    }
-
-    class Medico {
-        +UUID idMedico
-        +String tarjetaProfesional
-        +String especialidad
-        +atenderPaciente()
-    }
-
-    %% Relaciones y Multiplicidades exactas al PlantUML
-    HistoriaClinica "1" <-- "1" Paciente : posee
-    HistoriaClinica "1" *-- "*" RegistroAtencion : contiene
-    Paciente "1" -- "*" CitaMedica : solicita
-    Medico "1" -- "*" CitaMedica : atiende
-    Medico "1" -- "*" RegistroAtencion : redacta
-    RegistroAtencion "1" --> "*" OrdenLaboratorio : genera
-    OrdenLaboratorio "1" <--> "1" ResultadoLaboratorio : produce
-```
 ## 3.3 Decisiones arquitectónicas
 
 ### Estilo seleccionado
@@ -271,35 +203,7 @@ Representar:
 - Pasarela de pagos.
 - Servicio de notificaciones.
 
-```mermaid
-flowchart LR
-    %% Actores
-    Paciente[👤 Paciente]
-    Medico[👨‍⚕️ Médico / Enfermero]
-    Auditor[🖥️ Operador / Auditor]
-
-    %% Sistema Central
-    subgraph Core ["MediCore HealthPlatform"]
-        MediCore[🏥 MediCore System]
-    end
-
-    %% Sistemas Externos
-    LIS[🏢 LIS - Sistema de Laboratorio]
-    PACS[🖼️ PACS / DICOM]
-    Pagos[💳 Pasarela de Pagos]
-    Notificaciones[📲 Servicio de Notificaciones<br>SMS / Email]
-
-    %% Relaciones Actores -> Sistema
-    Paciente -->|Consulta historia / agenda| MediCore
-    Medico -->|Registra atenciones / ordena exámenes| MediCore
-    Auditor -->|Audita accesos / configura| MediCore
-
-    %% Relaciones Sistema <-> Sistemas Externos
-    MediCore <-->|HL7 / FHIR| LIS
-    MediCore <-->|DICOM Web| PACS
-    MediCore -->|REST / HTTPS| Pagos
-    MediCore -->|SMTP / REST API| Notificaciones
-```
+![Vista Contexto](../diagrams/renders/vista-contexto.png)
 
 **Fuente:** `diagrams/src/vista-contexto.puml`
 
@@ -313,31 +217,7 @@ flowchart LR
 - Dominio Clínico Central.
 - Dominio de Integración e Interoperabilidad.
 
-```mermaid
-flowchart TD
-    subgraph Acceso ["Dominio de Acceso y Portal"]
-        Portal["Portal Paciente"]
-        Estacion["Estación Clínica Médica"]
-    end
-
-    subgraph Core ["Dominio Clínico Central"]
-        GHC["Gestor de Historias Clínicas"]
-        MA["Motor de Agendamiento"]
-    end
-
-    subgraph Integracion ["Dominio de Integración e Interoperabilidad"]
-        Broker["Broker FHIR / HL7"]
-        Audit["Gestor de Seguridad y Audit Log"]
-    end
-
-    Portal -->|HTTPS/TLS| GHC
-    Portal -->|HTTPS/TLS| MA
-    Estacion -->|HTTPS/TLS| GHC
-    Estacion -->|HTTPS/TLS| MA
-
-    GHC <--> Broker
-    MA <--> Audit
-```
+![Vista Contexto](../diagrams/renders/vista-conceptual.png)`
 
 **Fuente:** `diagrams/src/vista-conceptual.puml`
 
@@ -356,38 +236,8 @@ flowchart TD
 | CU05 | Auditar accesos sensibles |
 | CU06 | Autenticar con MFA |
 
-```mermaid
-flowchart LR
-    %% Actores
-    Paciente[👤 Paciente]
-    Medico[👨‍⚕️ Médico]
-    LIS[🏢 LIS Laboratorio]
-    Auditor[🖥️ Auditor TI]
+![Vista Contexto](../diagrams/renders/vista-casos-uso.png)
 
-    %% Límite del Sistema
-    subgraph System ["MediCore HealthPlatform"]
-        CU01((CU01. Agendar Cita Médica))
-        CU02((CU02. Consultar Historia Clínica))
-        CU03((CU03. Registrar Atención y Prescripción))
-        CU04((CU04. Ingestar Resultado FHIR))
-        CU05((CU05. Auditar Accesos Sensibles))
-        CU06((CU06. Autenticar con MFA))
-    end
-
-    %% Relaciones de Actores
-    Paciente --> CU01
-    Paciente --> CU02
-    Medico --> CU02
-    Medico --> CU03
-    LIS --> CU04
-    Auditor --> CU05
-
-    %% Relaciones UML (Inclusiones y Extensiones)
-    CU01 -.->|&lt;&lt;include&gt;&gt;| CU06
-    CU02 -.->|&lt;&lt;include&gt;&gt;| CU06
-    CU03 -.->|&lt;&lt;include&gt;&gt;| CU06
-    CU03 -.->|&lt;&lt;extend&gt;&gt;| CU05
-```
 **Fuente:** `diagrams/src/vista-casos-uso.puml`
 
 ---
@@ -402,68 +252,8 @@ flowchart LR
 4. Bus de eventos.
 5. Persistencia.
 
-```mermaid
-flowchart TB
-    subgraph Presentacion ["📱 Capa de Presentación (Frontend Clients)"]
-        App["<b>App Móvil iOS/Android</b><br>«React Native App»"]
-        Web["<b>Portal Web Pacientes</b><br>«React Web Application»"]
-        SPA["<b>SPA Estación Clínica</b><br>«React Clinical Suite»"]
-    end
+![Vista Contexto](../diagrams/renders/vista-logica.png)
 
-    subgraph Gateway ["🔒 Capa Gateway & Seguridad Transversal"]
-        GW["<b>API Gateway</b><br>«Spring Cloud Gateway»"]
-        Auth["<b>OAuth2 / OpenID Connect</b><br>«Keycloak Identity»"]
-        OPA["<b>OPA (Open Policy Agent)</b><br>«RBAC Engine»"]
-    end
-
-    subgraph Negocio ["⚙️ Capa de Negocio (Microservicios Desacoplados)"]
-        MS_Pac["<b>MS Pacientes</b><br>«Patient Core Service»"]
-        MS_HC["<b>MS Historia Clínica</b><br>«EHR Core Service»"]
-        MS_Citas["<b>MS Agendamiento</b><br>«Scheduling Service»"]
-        MS_Lab["<b>MS Laboratorio</b><br>«FHIR R4 Adapter»"]
-        MS_Audit["<b>MS Seguridad & Audit</b><br>«HIPAA Audit Logger»"]
-    end
-
-    subgraph BusEvents ["⚡ Bus de Eventos Event-Driven"]
-        Kafka[["<b>Apache Kafka Event Backbone</b><br>«Cluster de Mensajería Alta Disponibilidad»"]]
-    end
-
-    subgraph Persistencia ["💾 Capa de Persistencia (Polyglot Persistence)"]
-        DBPac[("<b>PostgreSQL</b><br>«Pacientes DB»")]
-        DBHC[("<b>MongoDB / DocumentDB</b><br>«Documentos Clínicos JSON»")]
-        DBCitas[("<b>PostgreSQL</b><br>«Citas & Agendamiento DB»")]
-        DBAudit[("<b>Elasticsearch</b><br>«Audit Trail Logs HIPAA»")]
-    end
-
-    %% Conexiones Frontend -> Gateway
-    App -->|HTTPS / REST / WSS| GW
-    Web -->|HTTPS / REST / WSS| GW
-    SPA -->|HTTPS / REST / WSS| GW
-
-    %% Conexiones de Autenticación y Seguridad
-    GW -->|Validar Token JWT| Auth
-    GW -->|Validar Políticas RBAC| OPA
-
-    %% Ruteo del Gateway a Microservicios
-    GW -->|gRPC / HTTP| MS_Pac
-    GW -->|gRPC / HTTP| MS_HC
-    GW -->|gRPC / HTTP| MS_Citas
-    GW -->|gRPC / HTTP| MS_Lab
-    GW -->|gRPC / HTTP| MS_Audit
-
-    %% Event Streaming con Kafka (Pub/Sub)
-    MS_Pac <-->|Pub/Sub Eventos| Kafka
-    MS_HC <-->|Pub/Sub Eventos| Kafka
-    MS_Citas <-->|Pub/Sub Eventos| Kafka
-    MS_Lab <-->|Pub/Sub Eventos| Kafka
-    MS_Audit <-->|Consume Events| Kafka
-
-    %% Persistencia Polyglot
-    MS_Pac -->|JPA / SQL| DBPac
-    MS_HC -->|BSON Docs| DBHC
-    MS_Citas -->|JPA / SQL| DBCitas
-    MS_Audit -->|JSON Logs| DBAudit
-```
 **Fuente:** `diagrams/src/vista-logica.puml`
 
 ---
@@ -472,39 +262,8 @@ flowchart TB
 
 La vista de implementación representa los componentes de software y sus dependencias.
 
-```mermaid
-flowchart LR
-    subgraph Frontend ["Artefactos Frontend"]
-        Web["medicore-portal<br>SPA"]
-        Mobile["medicore-app<br>APK / IPA"]
-    end
+![Vista Contexto](../diagrams/renders/vista-componentes.png)
 
-    subgraph Backend ["Backend - Contenedores"]
-        Gateway["api-gateway-service"]
-        HC["hc-service"]
-        FHIR["fhir-integration-service"]
-        Audit["audit-service"]
-    end
-
-    subgraph Librerias ["Librerías"]
-        HAPI["HAPI-FHIR Core"]
-        Security["Spring Security OAuth2"]
-    end
-
-    %% Frontend -> Gateway
-    Web --> Gateway
-    Mobile --> Gateway
-
-    %% Gateway -> Servicios Backend
-    Gateway --> HC
-    Gateway --> FHIR
-    Gateway --> Audit
-
-    %% Dependencias de código
-    HC -.-> Security
-    FHIR -.-> HAPI
-    Audit -.-> Security
-```
 **Fuente:** `diagrams/src/vista-componentes.puml`
 
 ---
@@ -515,63 +274,8 @@ flowchart LR
 
 La solución propone un despliegue Kubernetes distribuido en múltiples zonas de disponibilidad.
 
-```mermaid
-flowchart TB
-    subgraph Zona_Clientes ["Zona de Clientes"]
-        Client["Navegador Web / App Móvil"]
-    end
+![Vista Contexto](../diagrams/renders/vista-despliegue.png)
 
-    subgraph Cloud ["AWS / GCP - Multi-AZ"]
-
-        subgraph DMZ ["DMZ"]
-            WAF["WAF"]
-            ALB["Application Load Balancer"]
-        end
-
-        subgraph K8s ["Kubernetes Cluster (EKS / GKE)"]
-
-            subgraph Ingress ["Ingress"]
-                Nginx["Nginx Ingress"]
-                GW_Pods["API Gateway Pods x3"]
-            end
-
-            subgraph Workers ["Worker Nodes"]
-                HC_Pods["Historia Clínica Pods x4"]
-                FHIR_Pods["FHIR Integration Pods x2"]
-                Audit_Pods["Audit Log Pods x2"]
-            end
-
-            subgraph Event_Streaming ["Event Streaming"]
-                Kafka["Apache Kafka Cluster x3"]
-            end
-        end
-
-        subgraph Persistence ["Capa de Persistencia"]
-            RDS[("Amazon RDS PostgreSQL<br>Multi-AZ")]
-            DocDB[("DocumentDB / MongoDB Atlas")]
-            Elastic[("Elasticsearch Cluster")]
-        end
-    end
-
-    %% Conexiones de red
-    Client -->|HTTPS / TLS 1.3| WAF
-    WAF --> ALB
-    ALB --> GW_Pods
-
-    %% Ruteo del Gateway a Microservicios
-    GW_Pods --> HC_Pods
-    GW_Pods --> FHIR_Pods
-
-    %% Event Streaming (Kafka)
-    HC_Pods <--> Kafka
-    FHIR_Pods <--> Kafka
-    Audit_Pods <--> Kafka
-
-    %% Conexiones a Bases de Datos
-    HC_Pods --> DocDB
-    FHIR_Pods --> RDS
-    Audit_Pods --> Elastic
-```
 **Fuente:** `diagrams/src/vista-despliegue.puml`
 
 ---
