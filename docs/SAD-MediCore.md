@@ -153,78 +153,78 @@ El diagrama formal se mantiene en:
 
 ## 3.2 Modelo conceptual UML
 
-```plantuml
-@startuml
-title MediCore - Modelo Conceptual del Dominio
+```mermaid
+classDiagram
+    direction TB
+    
+    accTitle: MediCore - Modelo Conceptual del Dominio
 
-class Paciente {
-  +UUID idPaciente
-  +String documentoIdentidad
-  +String nombres
-  +String apellidos
-  +FechaNacimiento fechaNac
-  +String tipoSangre
-  +registrar()
-}
+    class Paciente {
+        +UUID idPaciente
+        +String documentoIdentidad
+        +String nombres
+        +String apellidos
+        +FechaNacimiento fechaNac
+        +String tipoSangre
+        +registrar()
+    }
 
-class HistoriaClinica {
-  +UUID idHistoria
-  +FechaCreacion fecha
-  +String antecedentes
-  +String alergias
-  +consultar()
-}
+    class HistoriaClinica {
+        +UUID idHistoria
+        +FechaCreacion fecha
+        +String antecedentes
+        +String alergias
+        +consultar()
+    }
 
-class RegistroAtencion {
-  +UUID idRegistro
-  +FechaAtencion fecha
-  +String motivoConsulta
-  +String diagnosticoCIE11
-  +String planTratamiento
-  +firmarDigitalmente()
-}
+    class RegistroAtencion {
+        +UUID idRegistro
+        +FechaAtencion fecha
+        +String motivoConsulta
+        +String diagnosticoCIE11
+        +String planTratamiento
+        +firmarDigitalmente()
+    }
 
-class CitaMedica {
-  +UUID idCita
-  +FechaHora fechaHora
-  +EstadoCita estado
-  +String especialidad
-  +agendar()
-  +cancelar()
-}
+    class CitaMedica {
+        +UUID idCita
+        +FechaHora fechaHora
+        +EstadoCita estado
+        +String especialidad
+        +agendar()
+        +cancelar()
+    }
 
-class OrdenLaboratorio {
-  +UUID idOrden
-  +FechaEmision fecha
-  +EstadoOrden estado
-  +String tipoExamen
-  +generar()
-}
+    class OrdenLaboratorio {
+        +UUID idOrden
+        +FechaEmision fecha
+        +EstadoOrden estado
+        +String tipoExamen
+        +generar()
+    }
 
-class ResultadoLaboratorio {
-  +UUID idResultado
-  +FechaRecepcion fecha
-  +JSON datosFHIR
-  +String observaciones
-  +asociar()
-}
+    class ResultadoLaboratorio {
+        +UUID idResultado
+        +FechaRecepcion fecha
+        +JSON datosFHIR
+        +String observaciones
+        +asociar()
+    }
 
-class Medico {
-  +UUID idMedico
-  +String tarjetaProfesional
-  +String especialidad
-  +atenderPaciente()
-}
+    class Medico {
+        +UUID idMedico
+        +String tarjetaProfesional
+        +String especialidad
+        +atenderPaciente()
+    }
 
-Paciente "1" -- "1" HistoriaClinica : posee
-HistoriaClinica "1" -- "*" RegistroAtencion : contiene
-Paciente "1" -- "*" CitaMedica : solicita
-Medico "1" -- "*" CitaMedica : atiende
-Medico "1" -- "*" RegistroAtencion : redacta
-RegistroAtencion "1" -- "*" OrdenLaboratorio : genera
-OrdenLaboratorio "1" -- "1" ResultadoLaboratorio : produce
-
-@enduml
+    Paciente "1" -- "1" HistoriaClinica : posee
+    HistoriaClinica "1" -- "*" RegistroAtencion : contiene
+    Paciente "1" -- "*" CitaMedica : solicita
+    Medico "1" -- "*" CitaMedica : atiende
+    Medico "1" -- "*" RegistroAtencion : redacta
+    RegistroAtencion "1" -- "*" OrdenLaboratorio : genera
+    OrdenLaboratorio "1" -- "1" ResultadoLaboratorio : produce
 ```
 
 ## 3.3 Decisiones arquitectónicas
@@ -273,33 +273,34 @@ Representar:
 - Pasarela de pagos.
 - Servicio de notificaciones.
 
-```plantuml
-@startuml
-title MediCore - Vista de Contexto
+```mermaid
+flowchart LR
+    %% Actores
+    Paciente[👤 Paciente]
+    Medico[👨‍⚕️ Médico / Enfermero]
+    Auditor[🖥️ Operador / Auditor]
 
-actor Paciente
-actor "Médico / Enfermero" as Medico
-actor "Operador / Auditor" as Auditor
+    %% Sistema Central
+    subgraph Core ["MediCore HealthPlatform"]
+        MediCore[🏥 MediCore System]
+    end
 
-rectangle "MediCore HealthPlatform" as MediCore
+    %% Sistemas Externos
+    LIS[🏢 LIS - Sistema de Laboratorio]
+    PACS[🖼️ PACS / DICOM]
+    Pagos[💳 Pasarela de Pagos]
+    Notificaciones[📲 Servicio de Notificaciones<br>SMS / Email]
 
-rectangle "LIS - Sistema de Laboratorio" as LIS
-rectangle "PACS / DICOM" as PACS
-rectangle "Pasarela de Pagos" as Pagos
-rectangle "Servicio de Notificaciones
-SMS / Email" as Notificaciones
+    %% Relaciones Actores -> Sistema
+    Paciente -->|Consulta historia / agenda| MediCore
+    Medico -->|Registra atenciones / ordena exámenes| MediCore
+    Auditor -->|Audita accesos / configura| MediCore
 
-Paciente --> MediCore : Consulta historia / agenda
-Medico --> MediCore : Registra atenciones /
-ordena exámenes
-Auditor --> MediCore : Audita accesos / configura
-
-MediCore <--> LIS : HL7 / FHIR
-MediCore <--> PACS : DICOM Web
-MediCore --> Pagos : REST / HTTPS
-MediCore --> Notificaciones : SMTP / REST API
-
-@enduml
+    %% Relaciones Sistema <-> Sistemas Externos
+    MediCore <-->|HL7 / FHIR| LIS
+    MediCore <-->|DICOM Web| PACS
+    MediCore -->|REST / HTTPS| Pagos
+    MediCore -->|SMTP / REST API| Notificaciones
 ```
 
 **Fuente:** `diagrams/src/vista-contexto.puml`
@@ -314,34 +315,30 @@ MediCore --> Notificaciones : SMTP / REST API
 - Dominio Clínico Central.
 - Dominio de Integración e Interoperabilidad.
 
-```plantuml
-@startuml
-title MediCore - Vista Conceptual
+```mermaid
+flowchart TD
+    subgraph Acceso ["Dominio de Acceso y Portal"]
+        Portal["Portal Paciente"]
+        Estacion["Estación Clínica Médica"]
+    end
 
-package "Dominio de Acceso y Portal" {
-  [Portal Paciente]
-  [Estación Clínica Médica]
-}
+    subgraph Core ["Dominio Clínico Central"]
+        GHC["Gestor de Historias Clínicas"]
+        MA["Motor de Agendamiento"]
+    end
 
-package "Dominio Clínico Central" {
-  [Gestor de Historias Clínicas]
-  [Motor de Agendamiento]
-}
+    subgraph Integracion ["Dominio de Integración e Interoperabilidad"]
+        Broker["Broker FHIR / HL7"]
+        Audit["Gestor de Seguridad y Audit Log"]
+    end
 
-package "Dominio de Integración e Interoperabilidad" {
-  [Broker FHIR / HL7]
-  [Gestor de Seguridad y Audit Log]
-}
+    Portal -->|HTTPS/TLS| GHC
+    Portal -->|HTTPS/TLS| MA
+    Estacion -->|HTTPS/TLS| GHC
+    Estacion -->|HTTPS/TLS| MA
 
-[Portal Paciente] --> [Gestor de Historias Clínicas] : HTTPS/TLS
-[Portal Paciente] --> [Motor de Agendamiento] : HTTPS/TLS
-[Estación Clínica Médica] --> [Gestor de Historias Clínicas] : HTTPS/TLS
-[Estación Clínica Médica] --> [Motor de Agendamiento] : HTTPS/TLS
-
-[Gestor de Historias Clínicas] <--> [Broker FHIR / HL7]
-[Motor de Agendamiento] <--> [Gestor de Seguridad y Audit Log]
-
-@enduml
+    GHC <--> Broker
+    MA <--> Audit
 ```
 
 **Fuente:** `diagrams/src/vista-conceptual.puml`
@@ -361,47 +358,38 @@ package "Dominio de Integración e Interoperabilidad" {
 | CU05 | Auditar accesos sensibles |
 | CU06 | Autenticar con MFA |
 
-```plantuml
-@startuml
-title MediCore - Casos de Uso Arquitectónicamente Significativos
+```mermaid
+flowchart LR
+    %% Actores
+    Paciente[👤 Paciente]
+    Medico[👨‍⚕️ Médico]
+    LIS[🏢 LIS Laboratorio]
+    Auditor[🖥️ Auditor TI]
 
-left to right direction
+    %% Límite del Sistema
+    subgraph System ["MediCore HealthPlatform"]
+        CU01((CU01. Agendar Cita Médica))
+        CU02((CU02. Consultar Historia Clínica))
+        CU03((CU03. Registrar Atención y Prescripción))
+        CU04((CU04. Ingestar Resultado FHIR))
+        CU05((CU05. Auditar Accesos Sensibles))
+        CU06((CU06. Autenticar con MFA))
+    end
 
-actor Paciente
-actor Médico
-actor "LIS Laboratorio" as LIS
-actor "Auditor TI" as Auditor
+    %% Relaciones de Actores
+    Paciente --> CU01
+    Paciente --> CU02
+    Medico --> CU02
+    Medico --> CU03
+    LIS --> CU04
+    Auditor --> CU05
 
-rectangle "MediCore HealthPlatform" {
-  usecase "CU01
-Agendar Cita Médica" as CU01
-  usecase "CU02
-Consultar Historia Clínica" as CU02
-  usecase "CU03
-Registrar Atención y Prescripción" as CU03
-  usecase "CU04
-Ingestar Resultado FHIR" as CU04
-  usecase "CU05
-Auditar Accesos Sensibles" as CU05
-  usecase "CU06
-Autenticar con MFA" as CU06
-}
-
-Paciente --> CU01
-Paciente --> CU02
-Médico --> CU02
-Médico --> CU03
-LIS --> CU04
-Auditor --> CU05
-
-CU01 ..> CU06 : <<include>>
-CU02 ..> CU06 : <<include>>
-CU03 ..> CU06 : <<include>>
-CU03 ..> CU05 : <<extend>>
-
-@enduml
+    %% Relaciones UML (Inclusiones y Extensiones)
+    CU01 -.->|&lt;&lt;include&gt;&gt;| CU06
+    CU02 -.->|&lt;&lt;include&gt;&gt;| CU06
+    CU03 -.->|&lt;&lt;include&gt;&gt;| CU06
+    CU03 -.->|&lt;&lt;extend&gt;&gt;| CU05
 ```
-
 **Fuente:** `diagrams/src/vista-casos-uso.puml`
 
 ---
@@ -416,69 +404,66 @@ CU03 ..> CU05 : <<extend>>
 4. Bus de eventos.
 5. Persistencia.
 
-```plantuml
-@startuml
-title MediCore - Vista Lógica
+```mermaid
+flowchart TB
+    subgraph Presentacion ["Capa de Presentación"]
+        App["App Móvil iOS/Android"]
+        Web["Portal Web Pacientes"]
+        SPA["SPA Estación Clínica"]
+    end
 
-package "Capa de Presentación" {
-  [App Móvil iOS/Android]
-  [Portal Web Pacientes]
-  [SPA Estación Clínica]
-}
+    subgraph Gateway ["Capa Gateway y Seguridad"]
+        GW["API Gateway"]
+        Auth["OAuth2 / OpenID Connect"]
+        OPA["OPA"]
+    end
 
-package "Capa Gateway y Seguridad" {
-  [API Gateway]
-  [OAuth2 / OpenID Connect]
-  [OPA]
-}
+    subgraph Negocio ["Capa de Negocio - Microservicios"]
+        MS_Pac["MS Pacientes"]
+        MS_HC["MS Historia Clínica"]
+        MS_Citas["MS Agendamiento"]
+        MS_Lab["MS Laboratorio / FHIR Adapter"]
+        MS_Audit["MS Seguridad y Audit Log"]
+    end
 
-package "Capa de Negocio - Microservicios" {
-  [MS Pacientes]
-  [MS Historia Clínica]
-  [MS Agendamiento]
-  [MS Laboratorio / FHIR Adapter]
-  [MS Seguridad y Audit Log]
-}
+    Kafka[["Apache Kafka<br>Event Backbone"]]
 
-queue "Apache Kafka
-Event Backbone" as Kafka
+    subgraph Persistencia ["Capa de Datos"]
+        DBPac[("PostgreSQL<br>Pacientes")]
+        DBHC[("MongoDB / DocumentDB<br>Documentos Clínicos")]
+        DBCitas[("PostgreSQL<br>Citas")]
+        DBAudit[("Elasticsearch<br>Audit Trail")]
+    end
 
-database "PostgreSQL
-Pacientes" as DBPac
-database "MongoDB / DocumentDB
-Documentos Clínicos" as DBHC
-database "PostgreSQL
-Citas" as DBCitas
-database "Elasticsearch
-Audit Trail" as DBAudit
+    %% Presentacion -> Gateway
+    App --> GW
+    Web --> GW
+    SPA --> GW
 
-[App Móvil iOS/Android] --> [API Gateway]
-[Portal Web Pacientes] --> [API Gateway]
-[SPA Estación Clínica] --> [API Gateway]
+    %% Gateway -> Seguridad
+    GW --> Auth
+    GW --> OPA
 
-[API Gateway] --> [OAuth2 / OpenID Connect]
-[API Gateway] --> [OPA]
+    %% Gateway -> Microservicios
+    GW --> MS_Pac
+    GW --> MS_HC
+    GW --> MS_Citas
+    GW --> MS_Lab
+    GW --> MS_Audit
 
-[API Gateway] --> [MS Pacientes]
-[API Gateway] --> [MS Historia Clínica]
-[API Gateway] --> [MS Agendamiento]
-[API Gateway] --> [MS Laboratorio / FHIR Adapter]
-[API Gateway] --> [MS Seguridad y Audit Log]
+    %% Microservicios -> Kafka
+    MS_Pac --> Kafka
+    MS_HC --> Kafka
+    MS_Citas --> Kafka
+    MS_Lab --> Kafka
+    MS_Audit --> Kafka
 
-[MS Pacientes] --> Kafka
-[MS Historia Clínica] --> Kafka
-[MS Agendamiento] --> Kafka
-[MS Laboratorio / FHIR Adapter] --> Kafka
-[MS Seguridad y Audit Log] --> Kafka
-
-[MS Pacientes] --> DBPac
-[MS Historia Clínica] --> DBHC
-[MS Agendamiento] --> DBCitas
-[MS Seguridad y Audit Log] --> DBAudit
-
-@enduml
+    %% Microservicios -> Persistencia
+    MS_Pac --> DBPac
+    MS_HC --> DBHC
+    MS_Citas --> DBCitas
+    MS_Audit --> DBAudit
 ```
-
 **Fuente:** `diagrams/src/vista-logica.puml`
 
 ---
@@ -487,43 +472,39 @@ Audit Trail" as DBAudit
 
 La vista de implementación representa los componentes de software y sus dependencias.
 
-```plantuml
-@startuml
-title MediCore - Vista de Implementación
+```mermaid
+flowchart LR
+    subgraph Frontend ["Artefactos Frontend"]
+        Web["medicore-portal<br>SPA"]
+        Mobile["medicore-app<br>APK / IPA"]
+    end
 
-package "Artefactos Frontend" {
-  component "medicore-portal
-SPA" as Web
-  component "medicore-app
-APK / IPA" as Mobile
-}
+    subgraph Backend ["Backend - Contenedores"]
+        Gateway["api-gateway-service"]
+        HC["hc-service"]
+        FHIR["fhir-integration-service"]
+        Audit["audit-service"]
+    end
 
-package "Backend - Contenedores" {
-  component "api-gateway-service" as Gateway
-  component "hc-service" as HC
-  component "fhir-integration-service" as FHIR
-  component "audit-service" as Audit
-}
+    subgraph Librerias ["Librerías"]
+        HAPI["HAPI-FHIR Core"]
+        Security["Spring Security OAuth2"]
+    end
 
-package "Librerías" {
-  component "HAPI-FHIR Core" as HAPI
-  component "Spring Security OAuth2" as Security
-}
+    %% Frontend -> Gateway
+    Web --> Gateway
+    Mobile --> Gateway
 
-Web --> Gateway
-Mobile --> Gateway
+    %% Gateway -> Servicios Backend
+    Gateway --> HC
+    Gateway --> FHIR
+    Gateway --> Audit
 
-Gateway --> HC
-Gateway --> FHIR
-Gateway --> Audit
-
-HC ..> Security
-FHIR ..> HAPI
-Audit ..> Security
-
-@enduml
+    %% Dependencias de código
+    HC -.-> Security
+    FHIR -.-> HAPI
+    Audit -.-> Security
 ```
-
 **Fuente:** `diagrams/src/vista-componentes.puml`
 
 ---
@@ -534,64 +515,63 @@ Audit ..> Security
 
 La solución propone un despliegue Kubernetes distribuido en múltiples zonas de disponibilidad.
 
-```plantuml
-@startuml
-title MediCore - Vista Física / Despliegue
+```mermaid
+flowchart TB
+    subgraph Zona_Clientes ["Zona de Clientes"]
+        Client["Navegador Web / App Móvil"]
+    end
 
-node "Zona de Clientes" {
-  node "Navegador Web / App Móvil" as Client
-}
+    subgraph Cloud ["AWS / GCP - Multi-AZ"]
 
-cloud "AWS / GCP - Multi-AZ" {
+        subgraph DMZ ["DMZ"]
+            WAF["WAF"]
+            ALB["Application Load Balancer"]
+        end
 
-  node "DMZ" {
-    node "WAF" as WAF
-    node "Application Load Balancer" as ALB
-  }
+        subgraph K8s ["Kubernetes Cluster (EKS / GKE)"]
 
-  node "Kubernetes Cluster
-EKS / GKE" {
+            subgraph Ingress ["Ingress"]
+                Nginx["Nginx Ingress"]
+                GW_Pods["API Gateway Pods x3"]
+            end
 
-    node "Ingress" {
-      component "Nginx Ingress"
-      component "API Gateway Pods x3"
-    }
+            subgraph Workers ["Worker Nodes"]
+                HC_Pods["Historia Clínica Pods x4"]
+                FHIR_Pods["FHIR Integration Pods x2"]
+                Audit_Pods["Audit Log Pods x2"]
+            end
 
-    node "Worker Nodes" {
-      component "Historia Clínica Pods x4"
-      component "FHIR Integration Pods x2"
-      component "Audit Log Pods x2"
-    }
+            subgraph Event_Streaming ["Event Streaming"]
+                Kafka["Apache Kafka Cluster x3"]
+            end
+        end
 
-    node "Event Streaming" {
-      component "Apache Kafka Cluster x3"
-    }
-  }
+        subgraph Persistence ["Capa de Persistencia"]
+            RDS[("Amazon RDS PostgreSQL<br>Multi-AZ")]
+            DocDB[("DocumentDB / MongoDB Atlas")]
+            Elastic[("Elasticsearch Cluster")]
+        end
+    end
 
-  database "Amazon RDS PostgreSQL
-Multi-AZ" as RDS
-  database "DocumentDB / MongoDB Atlas" as DocDB
-  database "Elasticsearch Cluster" as Elastic
-}
+    %% Conexiones de red
+    Client -->|HTTPS / TLS 1.3| WAF
+    WAF --> ALB
+    ALB --> GW_Pods
 
-Client --> WAF : HTTPS / TLS 1.3
-WAF --> ALB
-ALB --> "API Gateway Pods x3"
+    %% Ruteo del Gateway a Microservicios
+    GW_Pods --> HC_Pods
+    GW_Pods --> FHIR_Pods
 
-"API Gateway Pods x3" --> "Historia Clínica Pods x4"
-"API Gateway Pods x3" --> "FHIR Integration Pods x2"
+    %% Event Streaming (Kafka)
+    HC_Pods <--> Kafka
+    FHIR_Pods <--> Kafka
+    Audit_Pods <--> Kafka
 
-"Historia Clínica Pods x4" <--> "Apache Kafka Cluster x3"
-"FHIR Integration Pods x2" <--> "Apache Kafka Cluster x3"
-"Audit Log Pods x2" <--> "Apache Kafka Cluster x3"
-
-"Historia Clínica Pods x4" --> DocDB
-"FHIR Integration Pods x2" --> RDS
-"Audit Log Pods x2" --> Elastic
-
-@enduml
+    %% Conexiones a Bases de Datos
+    HC_Pods --> DocDB
+    FHIR_Pods --> RDS
+    Audit_Pods --> Elastic
 ```
-
 **Fuente:** `diagrams/src/vista-despliegue.puml`
 
 ---
