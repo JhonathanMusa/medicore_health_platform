@@ -156,8 +156,6 @@ El diagrama formal se mantiene en:
 ```mermaid
 classDiagram
     direction TB
-    
-    accTitle: MediCore - Modelo Conceptual del Dominio
 
     class Paciente {
         +UUID idPaciente
@@ -218,15 +216,15 @@ classDiagram
         +atenderPaciente()
     }
 
-    Paciente "1" -- "1" HistoriaClinica : posee
-    HistoriaClinica "1" -- "*" RegistroAtencion : contiene
+    %% Relaciones y Multiplicidades exactas al PlantUML
+    HistoriaClinica "1" <-- "1" Paciente : posee
+    HistoriaClinica "1" *-- "*" RegistroAtencion : contiene
     Paciente "1" -- "*" CitaMedica : solicita
     Medico "1" -- "*" CitaMedica : atiende
     Medico "1" -- "*" RegistroAtencion : redacta
-    RegistroAtencion "1" -- "*" OrdenLaboratorio : genera
-    OrdenLaboratorio "1" -- "1" ResultadoLaboratorio : produce
+    RegistroAtencion "1" --> "*" OrdenLaboratorio : genera
+    OrdenLaboratorio "1" <--> "1" ResultadoLaboratorio : produce
 ```
-
 ## 3.3 Decisiones arquitectónicas
 
 ### Estilo seleccionado
@@ -406,63 +404,65 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-    subgraph Presentacion ["Capa de Presentación"]
-        App["App Móvil iOS/Android"]
-        Web["Portal Web Pacientes"]
-        SPA["SPA Estación Clínica"]
+    subgraph Presentacion ["📱 Capa de Presentación (Frontend Clients)"]
+        App["<b>App Móvil iOS/Android</b><br>«React Native App»"]
+        Web["<b>Portal Web Pacientes</b><br>«React Web Application»"]
+        SPA["<b>SPA Estación Clínica</b><br>«React Clinical Suite»"]
     end
 
-    subgraph Gateway ["Capa Gateway y Seguridad"]
-        GW["API Gateway"]
-        Auth["OAuth2 / OpenID Connect"]
-        OPA["OPA"]
+    subgraph Gateway ["🔒 Capa Gateway & Seguridad Transversal"]
+        GW["<b>API Gateway</b><br>«Spring Cloud Gateway»"]
+        Auth["<b>OAuth2 / OpenID Connect</b><br>«Keycloak Identity»"]
+        OPA["<b>OPA (Open Policy Agent)</b><br>«RBAC Engine»"]
     end
 
-    subgraph Negocio ["Capa de Negocio - Microservicios"]
-        MS_Pac["MS Pacientes"]
-        MS_HC["MS Historia Clínica"]
-        MS_Citas["MS Agendamiento"]
-        MS_Lab["MS Laboratorio / FHIR Adapter"]
-        MS_Audit["MS Seguridad y Audit Log"]
+    subgraph Negocio ["⚙️ Capa de Negocio (Microservicios Desacoplados)"]
+        MS_Pac["<b>MS Pacientes</b><br>«Patient Core Service»"]
+        MS_HC["<b>MS Historia Clínica</b><br>«EHR Core Service»"]
+        MS_Citas["<b>MS Agendamiento</b><br>«Scheduling Service»"]
+        MS_Lab["<b>MS Laboratorio</b><br>«FHIR R4 Adapter»"]
+        MS_Audit["<b>MS Seguridad & Audit</b><br>«HIPAA Audit Logger»"]
     end
 
-    Kafka[["Apache Kafka<br>Event Backbone"]]
-
-    subgraph Persistencia ["Capa de Datos"]
-        DBPac[("PostgreSQL<br>Pacientes")]
-        DBHC[("MongoDB / DocumentDB<br>Documentos Clínicos")]
-        DBCitas[("PostgreSQL<br>Citas")]
-        DBAudit[("Elasticsearch<br>Audit Trail")]
+    subgraph BusEvents ["⚡ Bus de Eventos Event-Driven"]
+        Kafka[["<b>Apache Kafka Event Backbone</b><br>«Cluster de Mensajería Alta Disponibilidad»"]]
     end
 
-    %% Presentacion -> Gateway
-    App --> GW
-    Web --> GW
-    SPA --> GW
+    subgraph Persistencia ["💾 Capa de Persistencia (Polyglot Persistence)"]
+        DBPac[("<b>PostgreSQL</b><br>«Pacientes DB»")]
+        DBHC[("<b>MongoDB / DocumentDB</b><br>«Documentos Clínicos JSON»")]
+        DBCitas[("<b>PostgreSQL</b><br>«Citas & Agendamiento DB»")]
+        DBAudit[("<b>Elasticsearch</b><br>«Audit Trail Logs HIPAA»")]
+    end
 
-    %% Gateway -> Seguridad
-    GW --> Auth
-    GW --> OPA
+    %% Conexiones Frontend -> Gateway
+    App -->|HTTPS / REST / WSS| GW
+    Web -->|HTTPS / REST / WSS| GW
+    SPA -->|HTTPS / REST / WSS| GW
 
-    %% Gateway -> Microservicios
-    GW --> MS_Pac
-    GW --> MS_HC
-    GW --> MS_Citas
-    GW --> MS_Lab
-    GW --> MS_Audit
+    %% Conexiones de Autenticación y Seguridad
+    GW -->|Validar Token JWT| Auth
+    GW -->|Validar Políticas RBAC| OPA
 
-    %% Microservicios -> Kafka
-    MS_Pac --> Kafka
-    MS_HC --> Kafka
-    MS_Citas --> Kafka
-    MS_Lab --> Kafka
-    MS_Audit --> Kafka
+    %% Ruteo del Gateway a Microservicios
+    GW -->|gRPC / HTTP| MS_Pac
+    GW -->|gRPC / HTTP| MS_HC
+    GW -->|gRPC / HTTP| MS_Citas
+    GW -->|gRPC / HTTP| MS_Lab
+    GW -->|gRPC / HTTP| MS_Audit
 
-    %% Microservicios -> Persistencia
-    MS_Pac --> DBPac
-    MS_HC --> DBHC
-    MS_Citas --> DBCitas
-    MS_Audit --> DBAudit
+    %% Event Streaming con Kafka (Pub/Sub)
+    MS_Pac <-->|Pub/Sub Eventos| Kafka
+    MS_HC <-->|Pub/Sub Eventos| Kafka
+    MS_Citas <-->|Pub/Sub Eventos| Kafka
+    MS_Lab <-->|Pub/Sub Eventos| Kafka
+    MS_Audit <-->|Consume Events| Kafka
+
+    %% Persistencia Polyglot
+    MS_Pac -->|JPA / SQL| DBPac
+    MS_HC -->|BSON Docs| DBHC
+    MS_Citas -->|JPA / SQL| DBCitas
+    MS_Audit -->|JSON Logs| DBAudit
 ```
 **Fuente:** `diagrams/src/vista-logica.puml`
 
